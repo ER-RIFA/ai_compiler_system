@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Code Generation Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        textarea, input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            font-family: inherit;
+            font-size: 1em;
+            resize: vertical;
+        }
+
+        textarea {
+            min-height: 120px;
+        }
+
+        textarea:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .output-section {
+            margin-top: 30px;
+        }
+
+        .json-output {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 20px;
+            overflow-x: auto;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .json-output pre {
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #333;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab-button {
+            background: none;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            color: #666;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .metric {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+        }
+
+        .metric-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            color: #667eea;
+            font-size: 1.5em;
+            font-weight: 600;
+        }
+
+        .examples {
+            background: #f9f9f9;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 3px;
+        }
+
+        .examples h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .examples p {
+            color: #666;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+
+        .example-button {
+            background: #e8eef9;
+            color: #667eea;
+            border: 1px solid #667eea;
+            padding: 8px 12px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.9em;
+            margin-top: 8px;
+            transition: all 0.2s;
+        }
+
+        .example-button:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 2em;
+            }
+
+            .metrics {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 AI Code Generation Platform</h1>
+            <p>Transform Natural Language into Complete Application Configurations</p>
+        </header>
+
+        <div class="content">
+            <!-- Input Panel -->
+            <div class="card">
+                <h2>📝 Your Requirement</h2>
+                
+                <div class="form-group">
+                    <label for="prompt">Describe your application idea</label>
+                    <textarea id="prompt" placeholder="Example: Build a CRM with login, contacts, dashboard, role-based access, and premium plan with payments. Admins can see analytics."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="retries">Max Retries</label>
+                    <input type="number" id="retries" value="2" min="0" max="5" />
+                </div>
+
+                <button class="button" id="generateBtn" onclick="generateConfig()">
+                    Generate Configuration
+                </button>
+
+                <div id="statusDiv" style="margin-top: 20px;"></div>
+
+                <div style="margin-top: 30px;">
+                    <h3 style="color: #667eea; margin-bottom: 15px;">📚 Example Prompts</h3>
+                    <div class="examples">
+                        <h4>CRM System</h4>
+                        <p>Build a CRM with login, contacts, dashboard, role-based access, and premium plan with payments. Admins can see analytics.</p>
+                        <button class="example-button" onclick="loadExample('Build a CRM with login, contacts, dashboard, role-based access, and premium plan with payments. Admins can see analytics.')">Use This Prompt</button>
+                    </div>
+
+                    <div class="examples">
+                        <h4>E-Commerce Platform</h4>
+                        <p>Create an online store with products, categories, shopping cart, checkout, and inventory management with admin dashboard.</p>
+                        <button class="example-button" onclick="loadExample('Create an online store with products, categories, shopping cart, checkout, and inventory management with admin dashboard.')">Use This Prompt</button>
+                    </div>
+
+                    <div class="examples">
+                        <h4>Project Management</h4>
+                        <p>Build a project management tool with tasks, teams, comments, real-time notifications, and progress tracking.</p>
+                        <button class="example-button" onclick="loadExample('Build a project management tool with tasks, teams, comments, real-time notifications, and progress tracking.')">Use This Prompt</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Output Panel -->
+            <div class="card">
+                <h2>⚙️ Generated Configuration</h2>
+
+                <div id="metricsDiv"></div>
+
+                <div class="tabs">
+                    <button class="tab-button active" onclick="switchTab('fullConfig')">Full Config</button>
+                    <button class="tab-button" onclick="switchTab('intent')">Intent</button>
+                    <button class="tab-button" onclick="switchTab('design')">Design</button>
+                    <button class="tab-button" onclick="switchTab('ui')">UI Schema</button>
+                    <button class="tab-button" onclick="switchTab('api')">API Schema</button>
+                    <button class="tab-button" onclick="switchTab('db')">Database</button>
+                    <div style="flex-grow: 1;"></div>
+                    <button class="tab-button" style="color: #fff; background: #667eea; border-radius: 4px; padding: 5px 15px; margin-bottom: 5px;" onclick="window.open('runtime.html', '_blank')">▶ Run Application</button>
+                </div>
+
+                <div id="fullConfig" class="tab-content active">
+                    <div class="output-section">
+                        <div id="outputDiv" class="json-output" style="display: none;">
+                            <pre id="jsonOutput"></pre>
+                        </div>
+                        <div id="noOutput" style="color: #999; text-align: center; padding: 40px;">
+                            Generated configuration will appear here
+                        </div>
+                    </div>
+                </div>
+
+                <div id="intent" class="tab-content">
+                    <div class="output-section">
+                        <div id="intentOutput" class="json-output" style="display: none;">
+                            <pre id="intentJson"></pre>
+                        </div>
+                        <div id="noIntent" style="color: #999; text-align: center; padding: 40px;">
+                            Intent details will appear here
+                        </div>
+                    </div>
+                </div>
+
+                <div id="design" class="tab-content">
+                    <div class="output-section">
+                        <div id="designOutput" class="json-output" style="display: none;">
+                            <pre id="designJson"></pre>
+                        </div>
+                        <div id="noDesign" style="color: #999; text-align: center; padding: 40px;">
+                            Design details will appear here
+                        </div>
+                    </div>
+                </div>
+
+                <div id="ui" class="tab-content">
+                    <div class="output-section">
+                        <div id="uiOutput" class="json-output" style="display: none;">
+                            <pre id="uiJson"></pre>
+                        </div>
+                        <div id="noUI" style="color: #999; text-align: center; padding: 40px;">
+                            UI schema will appear here
+                        </div>
+                    </div>
+                </div>
+
+                <div id="api" class="tab-content">
+                    <div class="output-section">
+                        <div id="apiOutput" class="json-output" style="display: none;">
+                            <pre id="apiJson"></pre>
+                        </div>
+                        <div id="noAPI" style="color: #999; text-align: center; padding: 40px;">
+                            API schema will appear here
+                        </div>
+                    </div>
+                </div>
+
+                <div id="db" class="tab-content">
+                    <div class="output-section">
+                        <div id="dbOutput" class="json-output" style="display: none;">
+                            <pre id="dbJson"></pre>
+                        </div>
+                        <div id="noDB" style="color: #999; text-align: center; padding: 40px;">
+                            Database schema will appear here
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+
+        function loadExample(text) {
+            document.getElementById('prompt').value = text;
+            document.getElementById('prompt').focus();
+        }
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(el => el.classList.remove('active'));
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        async function generateConfig() {
+            const prompt = document.getElementById('prompt').value.trim();
+            const retries = parseInt(document.getElementById('retries').value);
+
+            if (!prompt) {
+                showStatus('Please enter a requirement description', 'error');
+                return;
+            }
+
+            const generateBtn = document.getElementById('generateBtn');
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<span class="loading"></span> Generating...';
+
+            try {
+                showStatus('Starting generation pipeline...', 'info');
+
+                const response = await fetch(`${API_URL}/api/generate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        max_retries: retries
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayResults(data);
+                    showStatus('✓ Configuration generated successfully!', 'success');
+                } else {
+                    showStatus('Error: ' + (data.error || 'Unknown error'), 'error');
+                }
+            } catch (error) {
+                showStatus('Error: ' + error.message, 'error');
+                console.error('Generation failed:', error);
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = 'Generate Configuration';
+            }
+        }
+
+        function displayResults(data) {
+            const config = data.config;
+            const metadata = data.metadata;
+
+            // Save for the runtime
+            localStorage.setItem('generatedConfig', JSON.stringify(config));
+
+            // Display metrics
+            const metricsDiv = document.getElementById('metricsDiv');
+            metricsDiv.innerHTML = `
+                <div class="metrics">
+                    <div class="metric">
+                        <div class="metric-label">Generation ID</div>
+                        <div class="metric-value">${data.generation_id}</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Duration</div>
+                        <div class="metric-value">${metadata.duration_seconds.toFixed(2)}s</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Stages Executed</div>
+                        <div class="metric-value">${metadata.stages_executed.length}</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Issues Found/Fixed</div>
+                        <div class="metric-value">${metadata.validation_issues_found}/${metadata.validation_issues_fixed}</div>
+                    </div>
+                </div>
+            `;
+
+            // Display full config
+            document.getElementById('noOutput').style.display = 'none';
+            document.getElementById('outputDiv').style.display = 'block';
+            document.getElementById('jsonOutput').textContent = JSON.stringify(config, null, 2);
+
+            // Display tabs
+            if (config.intent) {
+                document.getElementById('noIntent').style.display = 'none';
+                document.getElementById('intentOutput').style.display = 'block';
+                document.getElementById('intentJson').textContent = JSON.stringify(config.intent, null, 2);
+            }
+
+            if (config.system_design) {
+                document.getElementById('noDesign').style.display = 'none';
+                document.getElementById('designOutput').style.display = 'block';
+                document.getElementById('designJson').textContent = JSON.stringify(config.system_design, null, 2);
+            }
+
+            if (config.ui_schema) {
+                document.getElementById('noUI').style.display = 'none';
+                document.getElementById('uiOutput').style.display = 'block';
+                document.getElementById('uiJson').textContent = JSON.stringify(config.ui_schema, null, 2);
+            }
+
+            if (config.api_schema) {
+                document.getElementById('noAPI').style.display = 'none';
+                document.getElementById('apiOutput').style.display = 'block';
+                document.getElementById('apiJson').textContent = JSON.stringify(config.api_schema, null, 2);
+            }
+
+            if (config.database_schema) {
+                document.getElementById('noDB').style.display = 'none';
+                document.getElementById('dbOutput').style.display = 'block';
+                document.getElementById('dbJson').textContent = JSON.stringify(config.database_schema, null, 2);
+            }
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('statusDiv');
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+
+        // Test connection on load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                if (!response.ok) {
+                    showStatus('⚠️ Backend not reachable. Make sure the server is running on port 8000.', 'error');
+                }
+            } catch (error) {
+                showStatus('⚠️ Cannot connect to backend. Start the server: python -m uvicorn app.main:app --reload', 'error');
+            }
+        });
+    </script>
+</body>
+</html>

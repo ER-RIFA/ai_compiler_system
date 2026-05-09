@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Application Runtime</title>
+    <!-- React and Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind CSS for fast styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 h-screen">
+    <div id="root"></div>
+    <script type="text/babel">
+        const App = () => {
+            const [config, setConfig] = React.useState(null);
+            const [currentPage, setCurrentPage] = React.useState(null);
+            const [formData, setFormData] = React.useState({});
+            const [mockData, setMockData] = React.useState({});
+
+            React.useEffect(() => {
+                const data = localStorage.getItem('generatedConfig');
+                if (data) {
+                    try {
+                        const parsed = JSON.parse(data);
+                        setConfig(parsed);
+                        if (parsed.ui_schema && parsed.ui_schema.pages && parsed.ui_schema.pages.length > 0) {
+                            setCurrentPage(parsed.ui_schema.pages[0].id);
+                        }
+                    } catch (e) {
+                        console.error("Failed to parse config", e);
+                    }
+                }
+            }, []);
+
+            if (!config) {
+                return (
+                    <div className="flex items-center justify-center h-screen">
+                        <div className="text-center">
+                            <h2 className="text-2xl font-bold text-gray-700">No Configuration Found</h2>
+                            <p className="text-gray-500 mt-2">Please generate an application first.</p>
+                        </div>
+                    </div>
+                );
+            }
+
+            const pages = config.ui_schema.pages || [];
+            const activePage = pages.find(p => p.id === currentPage) || pages[0];
+
+            const handleInputChange = (fieldId, value) => {
+                setFormData(prev => ({ ...prev, [fieldId]: value }));
+            };
+
+            const handleAction = (component) => {
+                if (component.type === 'button') {
+                    // Mock some action
+                    alert(`Action triggered for ${component.label || component.id}\nData: ${JSON.stringify(formData, null, 2)}`);
+                }
+            };
+
+            const renderComponent = (comp) => {
+                const baseClasses = "mb-4 w-full";
+                switch (comp.type) {
+                    case 'text':
+                        return <div key={comp.id} className={baseClasses + " text-lg font-medium text-gray-800"}>{comp.label || comp.id}</div>;
+                    case 'input':
+                        return (
+                            <div key={comp.id} className={baseClasses}>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">{comp.label || comp.id}</label>
+                                <input 
+                                    type="text" 
+                                    className="w-full border border-gray-300 rounded px-3 py-2"
+                                    placeholder={comp.placeholder || ""}
+                                    value={formData[comp.bound_to || comp.id] || ''}
+                                    onChange={(e) => handleInputChange(comp.bound_to || comp.id, e.target.value)}
+                                />
+                            </div>
+                        );
+                    case 'button':
+                        return (
+                            <button 
+                                key={comp.id} 
+                                className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition"
+                                onClick={() => handleAction(comp)}
+                            >
+                                {comp.label || 'Submit'}
+                            </button>
+                        );
+                    case 'textarea':
+                        return (
+                            <div key={comp.id} className={baseClasses}>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">{comp.label || comp.id}</label>
+                                <textarea 
+                                    className="w-full border border-gray-300 rounded px-3 py-2"
+                                    rows="4"
+                                    value={formData[comp.bound_to || comp.id] || ''}
+                                    onChange={(e) => handleInputChange(comp.bound_to || comp.id, e.target.value)}
+                                ></textarea>
+                            </div>
+                        );
+                    case 'table':
+                        return (
+                            <div key={comp.id} className="w-full overflow-x-auto mb-4 bg-white rounded shadow border border-gray-200">
+                                <table className="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr>
+                                            <th className="py-2 px-4 border-b">ID</th>
+                                            <th className="py-2 px-4 border-b">Data</th>
+                                            <th className="py-2 px-4 border-b">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td colSpan="3" className="py-4 text-center text-gray-500">No data available (Mock Table)</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        );
+                    default:
+                        return <div key={comp.id} className="p-3 border border-dashed border-gray-400 bg-gray-50 text-gray-500 mb-2">Unsupported Component: {comp.type}</div>;
+                }
+            };
+
+            return (
+                <div className="flex h-screen overflow-hidden">
+                    {/* Sidebar Navigation */}
+                    <div className="w-64 bg-gray-900 text-white shadow-lg flex flex-col">
+                        <div className="p-5 bg-gray-900 font-bold text-xl border-b border-gray-800">
+                            {config.system_design?.app_name || 'Generated App'}
+                        </div>
+                        <div className="flex-1 overflow-y-auto py-4">
+                            {pages.map(p => (
+                                <button
+                                    key={p.id}
+                                    className={`w-full text-left px-5 py-3 hover:bg-gray-800 transition ${currentPage === p.id ? 'bg-blue-600 hover:bg-blue-600' : ''}`}
+                                    onClick={() => setCurrentPage(p.id)}
+                                >
+                                    {p.name || p.id}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="p-4 border-t border-gray-800 text-xs text-gray-500">
+                            Powered by AI Code Gen Runtime
+                        </div>
+                    </div>
+
+                    {/* Main Content Area */}
+                    <div className="flex-1 bg-gray-50 flex flex-col h-full overflow-hidden">
+                        <div className="bg-white border-b border-gray-200 px-8 py-4 shadow-sm flex justify-between items-center">
+                            <h1 className="text-2xl font-bold text-gray-800">{activePage.name}</h1>
+                            <div className="text-sm px-3 py-1 bg-gray-100 rounded-full text-gray-600">
+                                Role required: {activePage.required_role || 'None'}
+                            </div>
+                        </div>
+                        
+                        <div className="flex-1 overflow-y-auto p-8">
+                            <div className="max-w-4xl mx-auto bg-white rounded-lg shadow-sm border border-gray-200 p-8">
+                                {activePage.description && (
+                                    <p className="text-gray-600 mb-6 pb-6 border-b border-gray-100">{activePage.description}</p>
+                                )}
+                                <div className="space-y-2">
+                                    {(activePage.components || []).map(comp => renderComponent(comp))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
